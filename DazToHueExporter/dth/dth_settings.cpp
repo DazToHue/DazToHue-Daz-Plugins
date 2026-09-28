@@ -28,8 +28,13 @@ DthSettings::~DthSettings()
 void DthSettings::initialiseSettings()
 {
 	DthSettings::Settings defaultSettings = getDefaultSettings();
+	QDir().mkpath(settingsFilePath_);
 	dthFile_ = std::make_unique<QFile>(settingsFilePath_ + QDir::separator() + "dth_settings.json");
-	bool b_fileOpened = dthFile_->open(QIODevice::WriteOnly);
+	if (!dthFile_->open(QIODevice::WriteOnly))
+	{
+		dzApp->warning(QString("DazToHue: could not create settings file in %1 - check folder permissions").arg(settingsFilePath_));
+		return;
+	}
 	dthWriter_ = std::make_unique<DzJsonWriter>(dthFile_.get());
 	dthWriter_->startObject(true);
 	dthWriter_->addMember("defaultExportPath", defaultSettings.defaultExportPath);
@@ -105,9 +110,13 @@ DthSettings::Settings DthSettings::getSettings()
 
 void DthSettings::saveSettings(DthSettings::Settings settings)
 {
-
+	QDir().mkpath(settingsFilePath_);
 	dthFile_ = std::make_unique<QFile>(settingsFilePath_ + QDir::separator() + "dth_settings.json");
-	bool b_fileOpened = dthFile_->open(QIODevice::WriteOnly);
+	if (!dthFile_->open(QIODevice::WriteOnly))
+	{
+		dzApp->warning(QString("DazToHue: could not save settings file in %1 - check folder permissions").arg(settingsFilePath_));
+		return;
+	}
 	dthWriter_ = std::make_unique<DzJsonWriter>(dthFile_.get());
 	dthWriter_->startObject(true);
 	dthWriter_->addMember("defaultExportPath", settings.defaultExportPath);

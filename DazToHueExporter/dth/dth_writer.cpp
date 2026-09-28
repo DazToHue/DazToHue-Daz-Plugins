@@ -1,5 +1,6 @@
 
 #include <dzprogress.h>
+#include "dzapp.h"
 
 #include "dth_writer.h"
 #include "../dth/dth_static_helpers.h"
@@ -20,8 +21,14 @@ DthWriter::DthWriter(QString exportDirectory, QString characterName, DzNode* sel
 {
 	QString dthFilename = exportDirectory_ + "/" + characterName_ + ".dth";
 	dthFile_ = std::make_unique<QFile>(dthFilename);
-	bool b_fileOpened = dthFile_->open(QIODevice::WriteOnly);
-	dthWriter_ = std::make_unique<DzJsonWriter>(dthFile_.get());
+	if (dthFile_->open(QIODevice::WriteOnly))
+	{
+		dthWriter_ = std::make_unique<DzJsonWriter>(dthFile_.get());
+	}
+	else
+	{
+		dzApp->warning(QString("DazToHue: could not open %1 for writing - check folder permissions").arg(dthFilename));
+	}
 }
 
 DthWriter::~DthWriter()
@@ -30,6 +37,11 @@ DthWriter::~DthWriter()
 
 void DthWriter::writeFile()
 {
+	if (!dthWriter_)
+	{
+		return;
+	}
+
 	dthWriter_->startObject(true);
 	dthWriter_->addMember("DTH Version", QString::fromStdString(PLUGIN_VERSION_STRING));
 	dthWriter_->addMember("Character Name", characterName_);
