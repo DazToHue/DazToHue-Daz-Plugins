@@ -42,7 +42,7 @@ void DthExporter::doExport(QString exportDirectory, QString characterName, QStri
 
 	// Initialise progress display
 	// TODO - Figure out accurate number of progress steps
-	int referenceFrameCount = DthStaticHelpers::countNumberString(referenceFrames.toStdString());
+	int referenceFrameCount = DthStaticHelpers::countNumberString(DthStaticHelpers::toStdString(referenceFrames));
 	DzProgress exportProgress = DzProgress("", 7 + referenceFrameCount, false, true);
 	exportProgress.setCloseOnFinish(false);
 

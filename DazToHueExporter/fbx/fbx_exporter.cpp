@@ -654,7 +654,7 @@ void DthFbxExporter::exportSkeletonReferenceFrames(QString referenceFrames)
 
 	//dazHelpers_.unlockSubdivisionLevels();
 
-	std::vector<int> frameNumbers = DthStaticHelpers::parseNumberString(referenceFrames.toStdString());
+	std::vector<int> frameNumbers = DthStaticHelpers::parseNumberString(DthStaticHelpers::toStdString(referenceFrames));
 
 	for (int frame : frameNumbers)
 	{

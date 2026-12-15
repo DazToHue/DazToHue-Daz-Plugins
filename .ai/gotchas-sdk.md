@@ -108,3 +108,27 @@ Where a bug was reported to Daz, the support ticket number is next to it.
   goes GA, and an SDK newer than the oldest Daz Studio you support can reference
   `dzcore` exports that Studio lacks — which surfaces as *"requires a newer
   version of Daz Studio"* from a Studio that looks new enough.
+- **`QString::toStdString()` is a compiled `QtCore4.dll` export on DS4, not an
+  inline header function — the returned `std::string`'s heap buffer is
+  allocated by Qt 4.8's (old, SDK-bundled) CRT, not this plugin's.** This
+  plugin builds `/MD` against a modern CRT (top `CMakeLists.txt:81`). For
+  short strings `std::string`'s small-string optimization keeps the data
+  inline (no heap allocation, no CRT involved), so it looks fine in testing —
+  then a string over ~15 characters forces Qt4's CRT to allocate a real heap
+  block, and when the temporary is destroyed, this plugin's CRT frees a block
+  it never allocated. Measured 2026-12-15: `ACCESS_VIOLATION` in
+  `ntdll!RtlFreeHeap` ← `ucrtbase!free_base` ← `DthExporter::doExport`, from
+  the Reference Skeleton Frames field once its text passed ~15 characters —
+  reported as "Daz Studio hard-crashes on multi-range frame input," which was
+  a red herring; range count and frame count were both ruled out by bisection
+  before the crash dump pointed at the real variable (string length) and the
+  real cause (the free, not the parse). Always build the `std::string` via
+  `DthStaticHelpers::toStdString()` (`dth/dth_static_helpers.cpp`, goes
+  through `QByteArray` so the allocation and the free are both this plugin's
+  CRT) instead of calling `QString::toStdString()` directly — fixed at
+  `dth/dth_exporter.cpp:45` and `fbx/fbx_exporter.cpp:657`; grep for
+  `.toStdString()` before adding a new call site to confirm no other raw uses
+  crept back in. Likely DS4-specific (DS6 links Qt6 and the Daz-provided
+  `dzsdkmemory` allocator), but the safe helper costs nothing on DS6 either,
+  so the call sites were fixed unconditionally rather than behind the SDK
+  version switch.
